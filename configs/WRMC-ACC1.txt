@@ -1,0 +1,90 @@
+!
+! WRMC-ACC1 (Cisco Catalyst 2960) - Access Layer
+! Role: Layer 2 access switch. Host ports + dual trunk uplinks to both distribution switches.
+!
+version 15.0
+no service password-encryption
+!
+hostname WRMC-ACC1
+!
+no ip domain-lookup
+ip domain-name wrmc.local
+!
+username admin secret <redacted>
+enable secret <redacted>
+!
+! ---- VLAN database ----
+vlan 10
+ name CLINICAL
+vlan 20
+ name MEDICAL
+vlan 30
+ name VOICE
+vlan 40
+ name ADMIN
+vlan 50
+ name SERVER
+vlan 60
+ name GUEST
+vlan 99
+ name MGMT
+vlan 999
+ name NATIVE
+!
+spanning-tree mode rapid-pvst
+!
+! ---- Trunk uplinks (dual-homed to DIST1 and DIST2) ----
+interface GigabitEthernet0/1
+ description Trunk to WRMC-DIST1 Fa0/1
+ switchport mode trunk
+ switchport nonegotiate
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,99,999
+!
+interface GigabitEthernet0/2
+ description Trunk to WRMC-DIST2 Fa0/1
+ switchport mode trunk
+ switchport nonegotiate
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,40,50,60,99,999
+!
+! ---- Example access ports (data + voice, with PortFast/BPDU Guard) ----
+! NOTE: adjust VLAN assignments per your device placement plan.
+interface range FastEthernet0/1 - 10
+ description Clinical workstations + IP phones
+ switchport mode access
+ switchport access vlan 10
+ switchport voice vlan 30
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface range FastEthernet0/11 - 24
+ description Unused access ports
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+!
+! ---- Management SVI (in-band management on MGMT VLAN) ----
+interface Vlan99
+ ip address 10.10.99.11 255.255.255.0
+ no shutdown
+!
+ip default-gateway 10.10.99.1
+!
+! ---- Secure management access ----
+banner login #Authorized access only. WRMC network.#
+!
+line console 0
+ password <redacted>
+ login local
+ logging synchronous
+ exec-timeout 5 0
+!
+line vty 0 4
+ login local
+ transport input ssh
+ exec-timeout 5 0
+!
+ip ssh version 2
+!
+end

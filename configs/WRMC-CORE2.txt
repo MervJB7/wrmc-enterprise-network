@@ -1,0 +1,60 @@
+!
+! WRMC-CORE2 (Cisco Catalyst 3560) - Core Layer
+! Role: Layer 3 routed core. No host VLANs. Routes between distribution blocks.
+!
+version 15.0
+no service password-encryption
+!
+hostname WRMC-CORE2
+!
+no ip domain-lookup
+ip domain-name wrmc.local
+ip routing
+!
+username admin secret <redacted>
+enable secret <redacted>
+!
+! ---- Routed core links (no switchport = Layer 3) ----
+interface FastEthernet0/1
+ description Routed link to WRMC-DIST1 Gi0/2
+ no switchport
+ ip address 10.255.0.9 255.255.255.252
+ no shutdown
+!
+interface FastEthernet0/2
+ description Routed link to WRMC-DIST2 Gi0/2
+ no switchport
+ ip address 10.255.0.13 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/2
+ description Routed link to WRMC-CORE1 Gi0/2
+ no switchport
+ ip address 10.255.0.18 255.255.255.252
+ no shutdown
+!
+interface GigabitEthernet0/1
+ description Unused
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+! ---- Secure management access ----
+banner login #Authorized access only. WRMC network.#
+!
+line console 0
+ password <redacted>
+ login local
+ logging synchronous
+ exec-timeout 5 0
+!
+line vty 0 4
+ login local
+ transport input ssh
+ exec-timeout 5 0
+!
+ip ssh version 2
+!
+end
